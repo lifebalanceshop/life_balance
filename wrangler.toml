@@ -13,6 +13,7 @@ binding = "ASSETS"
 html_handling = "none"
 run_worker_first = true
 
-[[r2_buckets]]
-binding = "BUCKET"
-bucket_name = "life-balance-orders"
+[[d1_databases]]
+binding = "DB"
+database_name = "life-balance-orders"
+database_id = "8c4dacdf-d67e-451d-bf88-5ef6f2c17309"

@@ -10,8 +10,35 @@ assert(code.includes('async function api('))
 code=code.replace(/ const admin=!![^\n]+/,' const admin=env.authorized')
  .replace("!h.get('oai-authenticated-user-id')","!admin")
 assert(!code.includes('oai-authenticated'))
+code=code.replaceAll('2100000','1500000').replace("'referrer-policy':'no-referrer'","'referrer-policy':'same-origin'")
 code+='\nconst catalog='+JSON.stringify(window.LB_PRODUCTS)+'\n'
 code+=String.raw`
+let ready
+async function storage(db){
+ if(!ready)await db.prepare('CREATE TABLE IF NOT EXISTS lb_items (k TEXT PRIMARY KEY, v BLOB NOT NULL, tag TEXT NOT NULL, summary TEXT)').run()
+ ready=true
+ return {
+ async get(k){
+   const row=await db.prepare('SELECT v,tag FROM lb_items WHERE k=?').bind(k).first()
+   if(!row)return null
+   return {etag:row.tag,body:typeof row.v==='string'?row.v:new Uint8Array(row.v),json:()=>JSON.parse(row.v),text:()=>row.v}
+ },
+ async put(k,v,opt={}){
+   const tag=crypto.randomUUID(),summary=opt.customMetadata?.summary||null
+   const val=typeof v==='string'?v:v.buffer.slice(v.byteOffset,v.byteOffset+v.byteLength)
+   const stmt=opt.onlyIf?.etagMatches?
+    db.prepare('UPDATE lb_items SET v=?,tag=?,summary=? WHERE k=? AND tag=?').bind(val,tag,summary,k,opt.onlyIf.etagMatches):
+    db.prepare('INSERT OR IGNORE INTO lb_items(k,v,tag,summary) VALUES (?,?,?,?)').bind(k,val,tag,summary)
+   return (await stmt.run()).meta.changes?{etag:tag}:null
+ },
+ async delete(k){await db.prepare('DELETE FROM lb_items WHERE k=?').bind(k).run()},
+ async list({cursor,limit}){
+   const {results}=await db.prepare("SELECT k,summary FROM lb_items WHERE k>? AND k<'order0' AND summary IS NOT NULL ORDER BY k LIMIT ?").bind(cursor||'order/',limit+1).all()
+   return {objects:results.slice(0,limit).map(r=>({customMetadata:{summary:r.summary}})),truncated:results.length>limit,cursor:results[limit-1]?.k}
+ }
+ }
+}
+
 async function allowed(req,env){
  const secret=env.LB_ADMIN_PASSWORD
  if(!secret||!/^[!-~]{20,128}$/.test(secret))return false
@@ -33,8 +60,8 @@ export default {async fetch(req,env){
   if((u.pathname==='/admin'||u.pathname==='/api/admin')&&!authorized)
    return new Response('Требуется вход администратора',{status:401,headers:{...headers,'www-authenticate':'Basic realm="Life.Balance", charset="UTF-8"'}})
   if(u.pathname.startsWith('/api/')){
-   if(!env.BUCKET||!/^[!-~]{20,128}$/.test(env.LB_ADMIN_PASSWORD||''))return fail(503)
-   return await api(req,{BUCKET:env.BUCKET,authorized},u)
+   if(!env.DB||!/^[!-~]{20,128}$/.test(env.LB_ADMIN_PASSWORD||''))return fail(503)
+   return await api(req,{BUCKET:await storage(env.DB),authorized},u)
   }
   if(!['GET','HEAD'].includes(req.method))return fail(400)
   if(u.pathname==='/')u.pathname='/index.html'
@@ -49,5 +76,7 @@ export default {async fetch(req,env){
 `
 fs.mkdirSync('cf-output',{recursive:true})
 fs.cpSync('public','cf-output/assets',{recursive:true})
-fs.writeFileSync('cf-output/assets/pay.js',read('public/pay.js').replace('/signin-with-chatgpt?return_to=%2Fadmin','/admin').replace('Войти через ChatGPT','Войти снова').replace('авторизуйтесь через ChatGPT','войдите под учётной записью администратора'))
+fs.writeFileSync('cf-output/assets/pay.js',read('public/pay.js').replaceAll('2100000','1500000').replace('/signin-with-chatgpt?return_to=%2Fadmin','/admin').replace('Войти через ChatGPT','Войти снова').replace('авторизуйтесь через ChatGPT','войдите под учётной записью администратора'))
 fs.writeFileSync('cf-output/index.mjs',code)
+
+fs.writeFileSync('cf-output/assets/pay.html',read('public/pay.html').replace('content="no-referrer"','content="same-origin"'))
