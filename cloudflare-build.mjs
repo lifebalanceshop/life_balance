@@ -80,3 +80,32 @@ fs.writeFileSync('cf-output/assets/pay.js',read('public/pay.js').replaceAll('210
 fs.writeFileSync('cf-output/index.mjs',code)
 
 fs.writeFileSync('cf-output/assets/pay.html',read('public/pay.html').replace('content="no-referrer"','content="same-origin"'))
+
+
+// Technical SEO: generated assets, with the checkout and database unchanged.
+// Update this single origin when the store moves to a custom domain.
+const seoOrigin = 'https://life-balance.aliexpressgoods1.workers.dev'
+const seoDir = 'cf-output/assets'
+const seoTitle = 'Life.Balance — электроника, смарт-часы и техника для дома'
+const seoDescription = 'Life.Balance: каталог электроники и техники для дома и ухода. Характеристики моделей, условия заказа и доставка СДЭК.'
+const seoHome = seoOrigin + '/'
+const seoIndexPath = seoDir + '/index.html'
+const seoIndex = read(seoIndexPath)
+  .replace(/<title>[^<]*<\/title>/, '<title>' + seoTitle + '</title>')
+  .replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="' + seoDescription + '">')
+  .replace('</head>', [
+    '<link rel="canonical" href="' + seoHome + '">',
+    '<meta property="og:type" content="website">',
+    '<meta property="og:site_name" content="Life.Balance">',
+    '<meta property="og:locale" content="ru_RU">',
+    '<meta property="og:title" content="' + seoTitle + '">',
+    '<meta property="og:description" content="' + seoDescription + '">',
+    '<meta property="og:url" content="' + seoHome + '">',
+    '<script type="application/ld+json">' + JSON.stringify({'@context':'https://schema.org','@type':'WebSite',name:'Life.Balance',url:seoHome,inLanguage:'ru'}) + '</script>',
+    '</head>'
+  ].join('\n  '))
+fs.writeFileSync(seoIndexPath, seoIndex)
+const seoPayPath = seoDir + '/pay.html'
+fs.writeFileSync(seoPayPath, read(seoPayPath).replace('</head>', '<meta name="robots" content="noindex,nofollow">\n</head>'))
+fs.writeFileSync(seoDir + '/robots.txt', 'User-agent: *\nDisallow: /api/\nSitemap: ' + seoOrigin + '/sitemap.xml\n')
+fs.writeFileSync(seoDir + '/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>' + seoHome + '</loc></url>\n</urlset>\n')
