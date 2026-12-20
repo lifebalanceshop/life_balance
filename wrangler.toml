@@ -3,6 +3,7 @@ main = "cf-output/index.mjs"
 compatibility_date = "2026-01-01"
 workers_dev = true
 preview_urls = false
+keep_vars = true
 
 [build]
 command = "node cloudflare-build.mjs"
@@ -17,3 +18,6 @@ run_worker_first = true
 binding = "DB"
 database_name = "life-balance-orders"
 database_id = "8c4dacdf-d67e-451d-bf88-5ef6f2c17309"
+
+[secrets]
+required = ["LB_ADMIN_PASSWORD"]
