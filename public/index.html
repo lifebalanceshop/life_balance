@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111216">
+  <meta name="description" content="Life.Balance — смарт-часы, очки с камерой и техника для дома и ухода. Подберите модель, сравните характеристики и уточните условия заказа.">
+  <title>Life.Balance — техника с характером</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="fonts/golos-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="catalog.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#catalog">К каталогу</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Life.Balance, главная">
+        <span class="brand-mark" aria-hidden="true"></span><span>Life<span class="brand-dot">.</span>Balance</span>
+      </a>
+      <nav class="desktop-nav" aria-label="Основное меню">
+        <a href="#catalog" data-catalog-home>Каталог</a>
+        <a href="#selection">Подбор техники</a>
+        <a href="#delivery">Доставка</a><a href="#contacts">Контакты</a>
+      </nav>
+      <div class="header-actions">
+        <button type="button" class="icon-button header-search" data-panel="search" aria-label="Поиск по магазину"><i class="icon i-search" aria-hidden="true"></i></button>
+        <button type="button" class="icon-button header-saved" data-panel="favorites" aria-label="Избранное"><i class="icon i-heart" aria-hidden="true"></i><span class="action-count" data-favorites-count hidden>0</span></button>
+        <button type="button" class="button header-bag" data-panel="cart"><i class="icon i-bag" aria-hidden="true"></i>Корзина <span class="bag-count" data-cart-count>0</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <section class="showcase" aria-labelledby="hero-title">
+      <div class="showcase-stage" data-scene="glasses">
+        <img id="showcase-image" class="showcase-image" src="images/scene-glasses.webp" alt="" width="1672" height="941" fetchpriority="high">
+        <div class="showcase-shade" aria-hidden="true"></div>
+        <div class="showcase-copy">
+          <h1 id="hero-title">Смарт-очки<br><span>с камерой</span></h1>
+          <p id="scene-description">Снимайте видео от первого лица в Full HD и заряжайте очки в кейсе.</p>
+          <div class="showcase-actions">
+            <button class="button button-accent" id="scene-link" data-product="glasses">Смотреть очки</button><a href="#catalog" data-catalog-home class="button button-outline">Весь каталог</a>
+
+          </div>
+        </div>
+      </div>
+      <div class="scene-rail" role="group" aria-label="Подборки на витрине">
+        <button type="button" class="scene-button" data-scene-choice="glasses" aria-pressed="true">
+          <span class="scene-icon"><i class="icon i-camera" aria-hidden="true"></i></span>
+          <span>Смарт-очки</span>
+        </button>
+        <button type="button" class="scene-button" data-scene-choice="watches" aria-pressed="false">
+          <span class="scene-icon"><i class="icon i-watch" aria-hidden="true"></i></span>
+          <span>Смарт-часы</span>
+        </button>
+        <button type="button" class="scene-button" data-scene-choice="home" aria-pressed="false">
+          <span class="scene-icon"><i class="icon i-house" aria-hidden="true"></i></span>
+          <span>Дом и уход</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="catalog" class="catalog section-space" aria-labelledby="catalog-title">
+      <div class="section-heading">
+        <h2 id="catalog-title">Каталог</h2>
+        <div class="sort-wrap"><span id="catalog-count" class="results-count" role="status"></span><label class="sorting"><select id="sorting" aria-label="Сортировка товаров"><option value="default">По умолчанию</option><option value="asc">Сначала дешевле</option><option value="desc">Сначала дороже</option></select></label></div>
+      </div>
+      <div class="catalog-tools">
+        <div id="category-filters" class="filters" role="group" aria-label="Категории"></div>
+        <label class="catalog-search">
+          <i class="icon i-search" aria-hidden="true"></i>
+          <input id="catalog-search" type="search" placeholder="Найти в каталоге" aria-label="Найти в каталоге">
+        </label>
+      </div>
+      <div id="product-grid" class="product-grid"></div>
+      <noscript>
+        <div class="empty-state">
+          <h3>Товары Life.Balance</h3>
+          <p>Смарт-часы в стиле Tactix 8 и Watch Ultra 3, очки с камерой и кейсом, фен в стиле Supersonic HD15, беспроводной пылесос в стиле V15s.</p>
+          <p>Для просмотра карточек включите JavaScript. Цену и наличие можно уточнить в разделе «Контакты».</p>
+        </div>
+      </noscript>
+    </section>
+
+    <section id="selection" class="section-space" aria-labelledby="selection-title">
+      <div class="section-heading">
+        <h2 id="selection-title">Помощь с выбором</h2>
+      </div>
+      <div class="selection-grid">
+        <article class="selection-panel selection-picker">
+          <div class="selection-copy">
+            <h3>Подбор по задаче</h3>
+            <p>Выберите, для чего вам нужна техника, и посмотрите подходящие модели.</p>
+            <button type="button" class="button button-light" data-panel="picker"><i class="icon i-stars" aria-hidden="true"></i>Начать подбор</button>
+          </div>
+        </article>
+        <article class="selection-panel selection-compare">
+          <i class="icon i-compare compare-watermark" aria-hidden="true"></i>
+          <div class="selection-copy">
+            <h3>Сравнение часов</h3>
+            <p>Сравните размеры корпуса и дисплея у двух моделей.</p>
+            <button type="button" class="button button-dark" data-compare-watches><i class="icon i-compare" aria-hidden="true"></i>Сравнить часы</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="delivery" class="section-space service-section" aria-labelledby="delivery-title">
+      <div>
+        <span class="service-icon"><i class="icon i-truck" aria-hidden="true"></i></span>
+        <h2 id="delivery-title">Доставка<br>и оплата<span>.</span></h2>
+        <p>СДЭК. Стоимость и срок доставки уточняются по вашему городу.</p>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>Как оформить запрос?</summary>
+          <p>В корзине нажмите «Оформить заказ». Отправьте запрос менеджеру в WhatsApp или Telegram. После согласования суммы оплатите заказ по полученным реквизитам и приложите квитанцию в разделе «Мои заказы».</p>
+        </details>
+        <details>
+          <summary>Когда известна итоговая стоимость?</summary>
+          <p>До оплаты менеджер согласует с вами цену товаров, стоимость доставки и доступный способ оплаты.</p>
+        </details>
+        <details>
+          <summary>Куда обратиться после покупки?</summary>
+          <p>Напишите в WhatsApp, Telegram или на почту из раздела «Контакты». Укажите товар и дату покупки, чтобы магазин мог найти ваш заказ.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="contacts">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <a class="brand" href="#top" aria-label="Life.Balance, главная"><span class="brand-mark" aria-hidden="true"></span><span>Life<span class="brand-dot">.</span>Balance</span></a>
+        <p>Товары для здоровья и активной жизни</p>
+      </div>
+      <nav class="footer-links" aria-label="Разделы магазина">
+        <a href="#catalog" data-catalog-home>Каталог</a><a href="#selection">Подбор техники</a><a href="#delivery">Доставка и оплата</a><a href="/pay">Мои заказы</a>
+      </nav>
+      <div class="footer-contact">
+        <h2>Контакты</h2>
+        <div class="contact-buttons">
+          <a class="button button-outline" href="https://wa.me/79187305510" rel="noopener noreferrer" target="_blank" data-contact="whatsapp">WhatsApp</a>
+          <a class="button button-outline" href="https://t.me/life_balance011" rel="noopener noreferrer" target="_blank" data-contact="telegram">Telegram</a>
+        </div>
+        <a class="email-link" href="mailto:muradmustafayev1998mm@gmail.com" data-contact="email">muradmustafayev1998mm@gmail.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <nav class="mobile-dock" aria-label="Быстрый доступ">
+    <a href="#catalog" data-catalog-home><i class="icon i-grid" aria-hidden="true"></i>Каталог</a>
+    <button type="button" data-panel="picker"><i class="icon i-stars" aria-hidden="true"></i>Подбор</button>
+    <button type="button" data-panel="favorites"><i class="icon i-heart" aria-hidden="true"></i>Избранное<span class="action-count" data-favorites-count hidden>0</span></button>
+    <button type="button" data-panel="cart"><i class="icon i-bag" aria-hidden="true"></i>Корзина<span class="action-count" data-cart-count>0</span></button>
+  </nav>
+
+  <aside id="compare-bar" class="compare-bar" aria-label="Выбранные товары для сравнения" hidden>
+    <span id="compare-status" aria-live="polite"></span>
+    <button type="button" id="compare-open" class="button button-accent" data-panel="compare">Сравнить</button>
+    <button type="button" class="icon-button" data-compare-clear aria-label="Очистить сравнение"><i class="icon i-close" aria-hidden="true"></i></button>
+  </aside>
+
+  <dialog class="shop-dialog" id="shop-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-frame">
+      <div class="dialog-header">
+        <h2 id="dialog-title" tabindex="-1"></h2>
+        <form method="dialog">
+          <button type="submit" class="icon-button close-dialog" aria-label="Закрыть"><i class="icon i-close" aria-hidden="true"></i></button>
+        </form>
+      </div>
+      <div id="dialog-content" class="dialog-content"></div>
+      <div id="dialog-toast" class="toast dialog-toast" role="status"></div>
+    </div>
+  </dialog>
+  <div id="toast" class="toast" role="status"></div>
+</body>
+</html>
