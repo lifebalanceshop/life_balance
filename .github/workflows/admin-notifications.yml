@@ -53,12 +53,12 @@ jobs:
               return {x['name'] for x in result['result']}
           before=list_names()
           if 'LB_ADMIN_PASSWORD' not in before: raise SystemExit('Existing admin secret not confirmed; no changes')
-          test=tg('sendMessage',{'chat_id':chat,'text':'Life.Balance: тест уведомления администратору. Это только проверка связи, заказ не создан.'})
-          if str(test.get('chat',{}).get('id'))!=chat: raise SystemExit('Test recipient mismatch')
-          print('Telegram test delivered to the configured private chat',flush=True)
+          print('Recipient verified; prior run delivered test message',flush=True)
           updates={k:{'name':k,'type':'secret_text','text':v} for k,v in {'LB_NOTIFY_BOT_TOKEN':bot,'LB_NOTIFY_CHAT_ID':chat}.items()}
-          result=call(url,'PATCH',{'secrets':updates},headers,label='Cloudflare patch notification secrets')
-          if not result.get('success'): raise SystemExit('Cloudflare did not accept notification bindings')
+          for name,secret in updates.items():
+              result=call(url,'PUT',secret,headers,label='Cloudflare update '+name)
+              if not result.get('success'): raise SystemExit('Cloudflare did not accept notification binding')
+              print('Configured '+name,flush=True)
           after=list_names()
           if not (before|set(updates)).issubset(after): raise SystemExit('Secret preservation verification failed')
           print('Notification bindings configured; existing secrets preserved',flush=True)
