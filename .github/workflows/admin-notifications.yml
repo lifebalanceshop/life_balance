@@ -1,0 +1,65 @@
+name: Enable admin order notifications
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: life-balance-admin-notifications
+  cancel-in-progress: false
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify recipient and configure only notification bindings
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          ADMIN_CHAT_ID: ${{ secrets.LB_NOTIFY_CHAT_ID }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CLAUDFARE_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request, urllib.error
+          bot=os.environ['BOT_TOKEN']
+          chat=os.environ['ADMIN_CHAT_ID']
+          cf=os.environ['CF_TOKEN']
+          if not bot or not cf or not re.fullmatch(r'[1-9][0-9]{0,15}',chat):
+              raise SystemExit('Missing or invalid notification configuration')
+          def call(url,method='GET',payload=None,headers=None,label='API'):
+              h={'Accept':'application/json',**(headers or {})}
+              if payload is not None: h['Content-Type']='application/json'
+              try:
+                  req=urllib.request.Request(url,data=json.dumps(payload).encode() if payload is not None else None,headers=h,method=method)
+                  with urllib.request.urlopen(req,timeout=20) as response:
+                      result=json.load(response)
+              except urllib.error.HTTPError as err:
+                  raise SystemExit(label+' HTTP '+str(err.code)) from None
+              except (urllib.error.URLError,TimeoutError,ValueError):
+                  raise SystemExit(label+' connection or response failed') from None
+              return result
+          def tg(method,payload):
+              result=call('https://api.telegram.org/bot'+bot+'/'+method,'POST',payload,label='Telegram '+method)
+              if not result.get('ok'): raise SystemExit('Telegram rejected '+method)
+              return result['result']
+          if tg('getMe',{}).get('username','').lower()!='lifebalance_shop_bot':
+              raise SystemExit('Unexpected bot identity')
+          recipient=tg('getChat',{'chat_id':chat})
+          if recipient.get('type')!='private' or str(recipient.get('id'))!=chat:
+              raise SystemExit('Recipient is not the intended private chat')
+          url='https://api.cloudflare.com/client/v4/accounts/dbceb85fdd36010f12a1e52a37cbd3b2/workers/scripts/life-balance/secrets'
+          headers={'Authorization':'Bearer '+cf}
+          def list_names():
+              result=call(url,headers=headers,label='Cloudflare list secrets')
+              if not result.get('success'): raise SystemExit('Cloudflare secret list rejected')
+              return {x['name'] for x in result['result']}
+          before=list_names()
+          if 'LB_ADMIN_PASSWORD' not in before: raise SystemExit('Existing admin secret not confirmed; no changes')
+          test=tg('sendMessage',{'chat_id':chat,'text':'Life.Balance: тест уведомления администратору. Это только проверка связи, заказ не создан.'})
+          if str(test.get('chat',{}).get('id'))!=chat: raise SystemExit('Test recipient mismatch')
+          print('Telegram test delivered to the configured private chat',flush=True)
+          updates={k:{'name':k,'type':'secret_text','text':v} for k,v in {'LB_NOTIFY_BOT_TOKEN':bot,'LB_NOTIFY_CHAT_ID':chat}.items()}
+          result=call(url,'PATCH',{'secrets':updates},headers,label='Cloudflare patch notification secrets')
+          if not result.get('success'): raise SystemExit('Cloudflare did not accept notification bindings')
+          after=list_names()
+          if not (before|set(updates)).issubset(after): raise SystemExit('Secret preservation verification failed')
+          print('Notification bindings configured; existing secrets preserved',flush=True)
+          PY
