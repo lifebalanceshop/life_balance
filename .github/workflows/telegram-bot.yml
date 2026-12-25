@@ -1,0 +1,121 @@
+name: Telegram bot commands
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/telegram-bot.yml']
+  workflow_dispatch:
+    inputs:
+      allow_update:
+        description: 'Update dedicated Telegram Worker if it already exists'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: telegram-bot-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test command handler
+        run: |
+          node --check scripts/telegram-bot.mjs
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import worker from './scripts/telegram-bot.mjs';
+          const env={BOT_TOKEN:'test',TELEGRAM_WEBHOOK_SECRET:'test-secret'};
+          const url='https://example.com/telegram';
+          let sent;
+          globalThis.fetch=async (url,init)=>{sent=JSON.parse(init.body);return new Response('{"ok":true}');};
+          assert.equal((await worker.fetch(new Request(url,{method:'POST',body:'{}'}),env)).status,403);
+          for (const command of ['start','catalog','orders','delivery','payment','help']) {
+            sent=null;
+            const req=new Request(url,{method:'POST',headers:{'X-Telegram-Bot-Api-Secret-Token':'test-secret'},body:JSON.stringify({message:{chat:{type:'private',id:123},text:'/'+command}})});
+            assert.equal((await worker.fetch(req,env)).status,200);
+            assert.equal(sent.chat_id,123);
+            assert(sent.reply_markup.inline_keyboard[0][0].web_app.url.startsWith('https://life-balance.aliexpressgoods1.workers.dev/'));
+          }
+          console.log('All six commands and unauthorized request tested');
+          JS
+      - name: Deploy isolated Worker and configure Telegram
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CLAUDFARE_TOKEN }}
+          ALLOW_UPDATE: ${{ inputs.allow_update }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, secrets, time, urllib.request, urllib.error
+          token=os.environ['BOT_TOKEN']
+          cf_token=os.environ['CF_TOKEN']
+          if not token or not cf_token:
+              raise SystemExit('Missing Telegram or Cloudflare repository secret')
+          account='dbceb85fdd36010f12a1e52a37cbd3b2'
+          name='life-balance-telegram-v1'
+          base='https://'+name+'.aliexpressgoods1.workers.dev'
+          webhook=base+'/telegram'
+          cf_base='https://api.cloudflare.com/client/v4/accounts/'+account+'/workers/scripts'
+          def request(url,method='GET',data=None,headers=None,label='request'):
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url,data=data,headers=headers or {},method=method),timeout=15) as r:
+                      return r.read()
+              except urllib.error.HTTPError as exc:
+                  raise RuntimeError(label+' HTTP '+str(exc.code)) from None
+              except (urllib.error.URLError,TimeoutError):
+                  raise RuntimeError(label+' connection failed') from None
+          def tg(method,params=None):
+              raw=request('https://api.telegram.org/bot'+token+'/'+method,'POST',json.dumps(params or {}).encode(),{'Content-Type':'application/json'},'Telegram '+method)
+              obj=json.loads(raw)
+              if not obj.get('ok'): raise RuntimeError('Telegram '+method+' rejected')
+              return obj['result']
+          def cf(path='',method='GET',body=None,ctype='application/json'):
+              raw=request(cf_base+path,method,body,{'Authorization':'Bearer '+cf_token,'Content-Type':ctype},'Cloudflare '+method+' '+path)
+              obj=json.loads(raw)
+              if not obj.get('success'): raise RuntimeError('Cloudflare operation rejected')
+              return obj.get('result')
+          if tg('getMe').get('username','').lower()!='lifebalance_shop_bot':
+              raise SystemExit('Unexpected Telegram bot identity')
+          existing=tg('getWebhookInfo').get('url','')
+          if existing and existing!=webhook:
+              raise SystemExit('Another webhook is configured; kept unchanged')
+          scripts=cf()
+          if any(s.get('id')==name for s in scripts) and os.environ.get('ALLOW_UPDATE','').lower()!='true':
+              raise SystemExit('Dedicated Worker exists; manually confirm allow_update to redeploy')
+          secret=secrets.token_urlsafe(32)
+          metadata={'main_module':'main.mjs','compatibility_date':'2025-01-01','bindings':[{'name':'BOT_TOKEN','type':'secret_text','text':token},{'name':'TELEGRAM_WEBHOOK_SECRET','type':'secret_text','text':secret}]}
+          boundary=secrets.token_hex(16)
+          source=pathlib.Path('scripts/telegram-bot.mjs').read_bytes()
+          def part(field,content,ctype,filename=None):
+              disposition='form-data; name="'+field+'"'+('; filename="'+filename+'"' if filename else '')
+              return ('--'+boundary+'\r\nContent-Disposition: '+disposition+'\r\nContent-Type: '+ctype+'\r\n\r\n').encode()+content+b'\r\n'
+          body=part('metadata',json.dumps(metadata).encode(),'application/json')+part('main.mjs',source,'application/javascript+module','main.mjs')+('--'+boundary+'--\r\n').encode()
+          cf('/'+name,'PUT',body,'multipart/form-data; boundary='+boundary)
+          print('Dedicated Worker uploaded; existing store untouched',flush=True)
+          cf('/'+name+'/subdomain','POST',json.dumps({'enabled':True,'previews_enabled':False}).encode())
+          for i in range(4):
+              try:
+                  if request(base+'/health',label='Worker health').decode()=='life-balance-telegram-v1': break
+              except RuntimeError: pass
+              time.sleep(8)
+          else: raise SystemExit('Worker health could not be confirmed; webhook unchanged')
+          try:
+              request(webhook,'POST',b'{}',{'Content-Type':'application/json'},'Unauthorized webhook')
+              raise SystemExit('Webhook auth test failed')
+          except RuntimeError as exc:
+              if str(exc)!='Unauthorized webhook HTTP 403': raise
+          if request(webhook,'POST',b'{}',{'Content-Type':'application/json','X-Telegram-Bot-Api-Secret-Token':secret},'Authorized webhook')!=b'ok':
+              raise SystemExit('Webhook endpoint test failed')
+          print('Worker health and webhook authentication confirmed',flush=True)
+          tg('setWebhook',{'url':webhook,'secret_token':secret,'allowed_updates':['message'],'drop_pending_updates':False})
+          if tg('getWebhookInfo').get('url')!=webhook: raise SystemExit('Webhook verification failed')
+          print('Telegram webhook verified',flush=True)
+          desired={'start':'Открыть магазин','catalog':'Каталог товаров','orders':'Мои заказы','delivery':'Доставка СДЭК','payment':'Условия оплаты','help':'Помощь и контакты'}
+          old=tg('getMyCommands')
+          commands=[{'command':k,'description':v} for k,v in desired.items()]+[x for x in old if x['command'] not in desired]
+          tg('setMyCommands',{'commands':commands})
+          actual={x['command']:x['description'] for x in tg('getMyCommands')}
+          if any(actual.get(k)!=v for k,v in desired.items()): raise SystemExit('Command list verification failed')
+          print('All six Telegram commands registered and verified')
+          PY
