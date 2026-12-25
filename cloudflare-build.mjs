@@ -64,7 +64,7 @@ export default {async fetch(req,env){
    return await api(req,{BUCKET:await storage(env.DB),authorized},u)
   }
   if(!['GET','HEAD'].includes(req.method))return fail(400)
-  if(u.pathname==='/')u.pathname='/index.html'
+  if(['/','/catalog','/delivery','/payment','/contacts','/help','/selection'].includes(u.pathname))u.pathname='/index.html'
   if(['/admin','/pay'].includes(u.pathname))u.pathname='/pay.html'
   const asset=await env.ASSETS.fetch(new Request(u,{method:req.method}))
   const response=new Response(asset.body,asset)
@@ -109,3 +109,7 @@ const seoPayPath = seoDir + '/pay.html'
 fs.writeFileSync(seoPayPath, read(seoPayPath).replace('</head>', '<meta name="robots" content="noindex,nofollow">\n</head>'))
 fs.writeFileSync(seoDir + '/robots.txt', 'User-agent: *\nDisallow: /api/\nSitemap: ' + seoOrigin + '/sitemap.xml\n')
 fs.writeFileSync(seoDir + '/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>' + seoHome + '</loc></url>\n</urlset>\n')
+
+// Direct Telegram Mini App links: preserve the existing shop and checkout.
+fs.writeFileSync(seoDir + "/telegram-navigation.js", "(() => {\n  const aliases = {catalog:'catalog',delivery:'delivery',payment:'delivery',contacts:'contacts',help:'contacts',selection:'selection'};\n  const url = new URL(location.href);\n  const requested = url.pathname.replace(/^\\/|\\/$/g,'') || url.searchParams.get('view') || url.hash.slice(1);\n  if (!Object.hasOwn(aliases,requested)) return;\n  const targetId = aliases[requested];\n  let touched = false;\n  const stop = () => { touched = true; };\n  for (const type of ['touchstart','wheel','pointerdown','keydown']) window.addEventListener(type,stop,{once:true,passive:true});\n  function jump() {\n    if (touched) return;\n    const target = document.getElementById(targetId);\n    if (!target) return;\n    target.scrollIntoView({block:'start',behavior:'instant'});\n  }\n  function ready() {\n    requestAnimationFrame(jump);\n    setTimeout(jump,150);\n    setTimeout(jump,600);\n  }\n  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',ready,{once:true}); else ready();\n  if (document.readyState !== 'complete') window.addEventListener('load',jump,{once:true});\n})();\n")
+fs.writeFileSync(seoIndexPath, read(seoIndexPath).replace("</head>", '<script defer src="/telegram-navigation.js"></script>\n</head>'))
