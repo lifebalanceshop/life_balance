@@ -2,12 +2,12 @@ const SHOP = 'https://life-balance.aliexpressgoods1.workers.dev/';
 const app = (text, path = '') => ({text, web_app: {url: new URL(path, SHOP).href}});
 const reply = (text, ...rows) => ({text, reply_markup: {inline_keyboard: rows}});
 const commands = {
-  start: reply('Добро пожаловать в Life.Balance! Выберите раздел магазина.', [app('Открыть магазин')], [app('Каталог', '#catalog'), app('Мои заказы', 'pay.html')], [app('Доставка', '#delivery'), app('Поддержка', '#contacts')]),
-  catalog: reply('Откройте каталог Life.Balance.', [app('Открыть каталог', '#catalog')]),
-  orders: reply('Откройте страницу заказов. Для проверки сохраните номер заказа.', [app('Мои заказы', 'pay.html')]),
-  delivery: reply('Доставка СДЭК. Стоимость уточняется при согласовании заказа.', [app('Доставка', '#delivery')]),
-  payment: reply('Оплата после согласования заказа и доставки. Не переводите деньги до подтверждения.', [app('Мои заказы', 'pay.html')]),
-  help: reply('Откройте раздел контактов магазина для связи с поддержкой.', [app('Поддержка', '#contacts')])
+  start: reply('Добро пожаловать в Life.Balance! Выберите раздел магазина.', [app('Открыть магазин')], [app('Каталог', '/?view=catalog#catalog'), app('Мои заказы', '/pay?view=orders')], [app('Доставка', '/?view=delivery#delivery'), app('Поддержка', '/?view=contacts#contacts')]),
+  catalog: reply('Откройте каталог Life.Balance.', [app('Открыть каталог', '/?view=catalog#catalog')]),
+  orders: reply('Откройте страницу заказов. Для проверки сохраните номер заказа.', [app('Мои заказы', '/pay?view=orders')]),
+  delivery: reply('Доставка СДЭК. Стоимость уточняется при согласовании заказа.', [app('Доставка', '/?view=delivery#delivery')]),
+  payment: reply('Оплата после согласования заказа и доставки. Не переводите деньги до подтверждения.', [app('Проверить оплату заказа', '/pay?view=payment')], [app('Условия оплаты', '/?view=payment#delivery')]),
+  help: reply('Откройте раздел контактов магазина для связи с поддержкой.', [app('Поддержка', '/?view=contacts#contacts')])
 };
 export default {
   async fetch(request, env) {
