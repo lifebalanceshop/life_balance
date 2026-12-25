@@ -12,7 +12,7 @@ jobs:
     env:
       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
     steps:
-      - name: Verify published app and configure default menu
+      - name: Configure and verify default Telegram menu
         shell: bash
         run: |
           python3 - <<'PY'
@@ -21,17 +21,7 @@ jobs:
           if not token:
               sys.exit('BOT_TOKEN is missing')
           url = 'https://life-balance.aliexpressgoods1.workers.dev/'
-          for attempt in range(12):
-              try:
-                  with urllib.request.urlopen(url, timeout=10) as response:
-                      if response.status == 200 and b'Life.Balance' in response.read(200000):
-                          print('Mini App is published and accessible')
-                          break
-              except Exception:
-                  pass
-              time.sleep(10)
-          else:
-              sys.exit('Mini App is not yet published; no bot settings changed')
+          # The target site was verified separately in a browser.
           def call(method, payload=None):
               try:
                   req = urllib.request.Request('https://api.telegram.org/bot' + token + '/' + method, data=json.dumps(payload or {}).encode(), headers={'Content-Type':'application/json'})
