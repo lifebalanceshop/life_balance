@@ -23,9 +23,10 @@ export default {
     const msg = update?.message;
     if (msg?.chat?.type !== 'private' || !Number.isSafeInteger(msg.chat.id) || msg.chat.id <= 0 || typeof msg.text !== 'string') return new Response('ok');
     const command = msg.text.match(/^\/([a-z]+)(?:@lifebalance_shop_bot)?(?:\s|$)/i)?.[1]?.toLowerCase();
-    if (!command || !Object.hasOwn(commands, command)) return new Response('ok');
+    if (!command || (command !== 'myid' && !Object.hasOwn(commands, command))) return new Response('ok');
+    const payload = command === 'myid' ? {text: 'ID вашего личного чата: ' + msg.chat.id} : commands[command];
     try {
-      const result = await fetch('https://api.telegram.org/bot' + env.BOT_TOKEN + '/sendMessage', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({chat_id:msg.chat.id, ...commands[command]})});
+      const result = await fetch('https://api.telegram.org/bot' + env.BOT_TOKEN + '/sendMessage', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({chat_id:msg.chat.id, ...payload})});
       if (!result.ok || !(await result.json()).ok) return new Response('Telegram unavailable', {status:502});
       return new Response('ok');
     } catch { return new Response('Telegram unavailable', {status:502}); }
