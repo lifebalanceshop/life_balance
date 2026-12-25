@@ -1,0 +1,57 @@
+name: Telegram Mini App menu
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/telegram-menu.yml']
+permissions: {}
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+    steps:
+      - name: Verify published app and configure default menu
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, json, sys, time, urllib.request, urllib.error
+          token = os.environ.get('BOT_TOKEN', '')
+          if not token:
+              sys.exit('BOT_TOKEN is missing')
+          url = 'https://lifebalanceshop.github.io/life_balance/telegram.html'
+          for attempt in range(12):
+              try:
+                  with urllib.request.urlopen(url, timeout=10) as response:
+                      if response.status == 200 and b'telegram-web-app.js' in response.read(100000):
+                          print('Mini App is published and accessible')
+                          break
+              except Exception:
+                  pass
+              time.sleep(10)
+          else:
+              sys.exit('Mini App is not yet published; no bot settings changed')
+          def call(method, payload=None):
+              try:
+                  req = urllib.request.Request('https://api.telegram.org/bot' + token + '/' + method, data=json.dumps(payload or {}).encode(), headers={'Content-Type':'application/json'})
+                  with urllib.request.urlopen(req, timeout=20) as response:
+                      data = json.load(response)
+              except urllib.error.HTTPError as error:
+                  sys.exit(method + ' HTTP status: ' + str(error.code))
+              except Exception:
+                  sys.exit(method + ' failed (details suppressed)')
+              if not data.get('ok'):
+                  sys.exit(method + ' failed')
+              return data['result']
+          me = call('getMe')
+          if me.get('username', '').lower() != 'lifebalance_shop_bot':
+              sys.exit('Unexpected bot; no settings changed')
+          result = call('setChatMenuButton', {'menu_button':{'type':'web_app','text':'Открыть','web_app':{'url':url}}})
+          if result is not True:
+              sys.exit('Menu update not confirmed')
+          menu = call('getChatMenuButton')
+          if menu.get('type') != 'web_app' or menu.get('text') != 'Открыть' or menu.get('web_app', {}).get('url') != url:
+              sys.exit('Menu verification failed')
+          print('Verified: default Mini App menu button Открыть is configured')
+          PY
