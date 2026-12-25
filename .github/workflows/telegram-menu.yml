@@ -20,11 +20,11 @@ jobs:
           token = os.environ.get('BOT_TOKEN', '')
           if not token:
               sys.exit('BOT_TOKEN is missing')
-          url = 'https://lifebalanceshop.github.io/life_balance/telegram.html'
+          url = 'https://life-balance.aliexpressgoods1.workers.dev/'
           for attempt in range(12):
               try:
                   with urllib.request.urlopen(url, timeout=10) as response:
-                      if response.status == 200 and b'telegram-web-app.js' in response.read(100000):
+                      if response.status == 200 and b'Life.Balance' in response.read(200000):
                           print('Mini App is published and accessible')
                           break
               except Exception:
