@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Life.Balance — Mini App</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;background:#101114;color:#f3f4f6}*{box-sizing:border-box}body{margin:0;min-height:100dvh;padding:calc(24px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px))}main{max-width:480px;margin:auto;padding-top:16px}.brand{font-weight:750;font-size:21px;letter-spacing:-.7px}.brand span{color:#dbff5d}.line{height:1px;background:#36383d;margin:22px 0 40px}h1{font-size:clamp(32px,8vw,46px);line-height:1.05;letter-spacing:-1.8px;margin:0 0 16px}p{font-size:16px;line-height:1.6;color:#b9bdc4}.card{border:1px solid #34363c;background:#1b1d22;border-radius:20px;padding:22px;margin:30px 0}h2{font-size:18px;margin:0 0 12px}button{border:0;border-radius:15px;min-height:52px;width:100%;padding:12px;background:#dbff5d;color:#17190b;font:700 16px system-ui;cursor:pointer}button:focus-visible{outline:3px solid #fff;outline-offset:4px}small{display:block;color:#a3a8b0;margin-top:12px;line-height:1.5}button[hidden]{display:none}
+</style>
+</head>
+<body><main>
+<div class="brand">Life<span>.</span>Balance</div><div class="line"></div>
+<h1>Добро пожаловать.</h1>
+<p>Приложение Life.Balance в Telegram.</p>
+<section class="card"><h2>Помощь с заказом</h2><p>Если у вас уже есть заказ, сохраните его номер и квитанцию. Для вопросов о статусе, гарантии или возврате используйте действующий канал поддержки, указанный в подтверждении заказа.</p></section>
+<button id="close" hidden>Вернуться в Telegram</button>
+<small>Стартовая страница. Каталог и оформление новых заказов здесь пока недоступны.</small>
+</main><script>
+(function(){var app=window.Telegram&&window.Telegram.WebApp;if(!app)return;app.ready();if(typeof app.expand==='function')app.expand();try{app.setHeaderColor('#101114');app.setBackgroundColor('#101114');}catch(e){}if(app.initData){var button=document.getElementById('close');button.hidden=false;button.addEventListener('click',function(){app.close();});}})();
+</script></body></html>
