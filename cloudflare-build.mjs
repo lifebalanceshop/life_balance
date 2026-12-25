@@ -51,7 +51,17 @@ async function allowed(req,env){
  for(let i=0;i<a.length;i++)diff|=a[i]^b[i]
  return diff===0
 }
-export default {async fetch(req,env){
+async function notifyNewOrder(response,env){
+ try{
+  const o=await response.json()
+  if(!/^\d{13}-[a-f0-9]{12}$/.test(o.id)||!Number.isFinite(o.total)||o.status!=='request')return
+  const amount=new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:2}).format(o.total)
+  const message={chat_id:env.LB_NOTIFY_CHAT_ID,text:'Новый заказ Life.Balance\n№ '+o.id+'\nСумма товаров: '+amount+'\nСтатус: ожидает согласования',reply_markup:{inline_keyboard:[[{text:'Открыть админ-панель',url:'https://life-balance.aliexpressgoods1.workers.dev/admin'}]]}}
+  const result=await fetch('https://api.telegram.org/bot'+env.LB_NOTIFY_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(message),signal:AbortSignal.timeout(10000)})
+  if(!result.ok||!(await result.json()).ok)console.warn('Order notification unsuccessful')
+ }catch{console.warn('Order notification unavailable')}
+}
+export default {async fetch(req,env,ctx){
  try{
   const u=new URL(req.url)
   if(u.protocol!=='https:')return new Response('HTTPS required',{status:403})
@@ -61,7 +71,12 @@ export default {async fetch(req,env){
    return new Response('Требуется вход администратора',{status:401,headers:{...headers,'www-authenticate':'Basic realm="Life.Balance", charset="UTF-8"'}})
   if(u.pathname.startsWith('/api/')){
    if(!env.DB||!/^[!-~]{20,128}$/.test(env.LB_ADMIN_PASSWORD||''))return fail(503)
-   return await api(req,{BUCKET:await storage(env.DB),authorized},u)
+   const response=await api(req,{BUCKET:await storage(env.DB),authorized},u)
+   if(req.method==='POST'&&u.pathname==='/api/orders'&&response.ok&&ctx&&env.LB_NOTIFY_BOT_TOKEN&&/^[1-9][0-9]{0,15}$/.test(env.LB_NOTIFY_CHAT_ID||'')){
+    const copy=response.clone()
+    ctx.waitUntil(notifyNewOrder(copy,env))
+   }
+   return response
   }
   if(!['GET','HEAD'].includes(req.method))return fail(400)
   if(['/','/catalog','/delivery','/payment','/contacts','/help','/selection'].includes(u.pathname))u.pathname='/index.html'
