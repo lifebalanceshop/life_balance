@@ -187,3 +187,12 @@ const gridHtml='<div id="product-grid" class="product-grid">'+productPages.map(p
 const currentIndex=read(seoIndexPath)
 assert(currentIndex.includes(gridMarker),'Catalog HTML insertion point missing')
 fs.writeFileSync(seoIndexPath,currentIndex.replace(gridMarker,gridHtml))
+
+
+// Public Pinterest catalog feed (CSV), regenerated from the live store catalog.
+const pinterestCsvField = value => '"' + String(value ?? '').replaceAll('"','""') + '"'
+const pinterestFeed = [
+  ['id','title','description','link','image_link','price','availability','condition'],
+  ...productPages.map(p => [p.id,p.name,p.description,seoOrigin+'/product/'+p.slug,seoOrigin+'/'+p.images[0],p.price.toFixed(2)+' RUB','in stock','new'])
+].map(row => row.map(pinterestCsvField).join(',')).join('\n') + '\n'
+fs.writeFileSync(seoDir+'/pinterest-feed.csv','\uFEFF'+pinterestFeed)
